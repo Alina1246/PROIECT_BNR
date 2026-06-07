@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BNR Forecast Dashboard - MDL/RON</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Plotly.js CDN -->
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo">
+                <i class="fa-solid fa-chart-line-up neon-icon"></i>
+                <h1>BNR <span>Forecast</span></h1>
+            </div>
+            <div class="header-actions">
+                <div class="status-badge" id="api-status">
+                    <span class="pulse-dot"></span> API Online
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Layout -->
+        <main class="app-layout">
+            
+            <!-- Left Panel: Controls & Metrics -->
+            <section class="control-panel">
+                
+                <!-- Action Cards -->
+                <div class="card panel-card">
+                    <h2><i class="fa-solid fa-sliders"></i> Panou Control</h2>
+                    <div class="control-buttons">
+                        <button id="btn-scrape" class="btn btn-secondary">
+                            <i class="fa-solid fa-sync" id="scrape-icon"></i>
+                            <span>Sincronizare Date</span>
+                        </button>
+                        <button id="btn-retrain" class="btn btn-primary">
+                            <i class="fa-solid fa-brain" id="retrain-icon"></i>
+                            <span>Reantrenare Modele</span>
+                        </button>
+                    </div>
+                    <div class="last-run-info" id="scrape-info">
+                        Curs curent: <span id="latest-rate-val">-</span> RON (<span id="latest-rate-date">-</span>)
+                    </div>
+                </div>
+
+                <!-- Active Model Stats Card -->
+                <div class="card model-card">
+                    <h2><i class="fa-solid fa-award"></i> Model Câștigător</h2>
+                    <div class="model-badge-container">
+                        <div class="model-badge" id="best-model-badge">-</div>
+                    </div>
+                    <div class="model-justification" id="model-justification-text">
+                        Modelul cu eroarea MAE minimă pe validarea încrucișată a fost selectat automat pentru prognoză.
+                    </div>
+                </div>
+
+                <!-- Metrics Comparison Table Card -->
+                <div class="card metrics-card">
+                    <h2><i class="fa-solid fa-table-list"></i> Performanță Modele</h2>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Model</th>
+                                    <th>MAE</th>
+                                    <th>RMSE</th>
+                                    <th>MAPE</th>
+                                </tr>
+                            </thead>
+                            <tbody id="metrics-tbody">
+                                <tr>
+                                    <td colspan="4" class="text-center">Nu există date. Antrenați modelul.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+            </section>
+
+            <!-- Right Panel: Charts & Analysis -->
+            <section class="chart-panel">
+                
+                <!-- Interactive Chart Card -->
+                <div class="card chart-card">
+                    <div class="chart-header">
+                        <h2><i class="fa-solid fa-chart-area"></i> Prognoza Cursului Valutar MDL/RON</h2>
+                        <div class="chart-legend-info">
+                            <span class="legend-item"><span class="line-real"></span> Real</span>
+                            <span class="legend-item"><span class="line-backtest"></span> Backtest</span>
+                            <span class="legend-item"><span class="line-forecast"></span> Prognoză (95% CI)</span>
+                        </div>
+                    </div>
+                    <div id="plotly-chart" class="plotly-container">
+                        <div class="chart-loader">
+                            <i class="fa-solid fa-circle-notch fa-spin"></i>
+                            <p>Se încarcă datele graficului...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Training Diagnostic Plots Card -->
+                <div class="card diagnostic-card">
+                    <h2><i class="fa-solid fa-microscope"></i> Grafice Evaluare Antrenare (Diagnostic)</h2>
+                    <div class="tabs-header">
+                        <button class="tab-btn active" data-tab="tab-comparison">Comparare MAE</button>
+                        <button class="tab-btn" data-tab="tab-fold-errors">Evoluție Pliuri</button>
+                        <button class="tab-btn" data-tab="tab-histogram">Histograma Erorilor</button>
+                    </div>
+                    <div class="tab-content active" id="tab-comparison">
+                        <div class="img-container">
+                            <img id="img-comparison" src="" alt="Comparare Modele MAE">
+                        </div>
+                    </div>
+                    <div class="tab-content" id="tab-fold-errors">
+                        <div class="img-container">
+                            <img id="img-fold-errors" src="" alt="Evolutie Erori pe Pliuri">
+                        </div>
+                    </div>
+                    <div class="tab-content" id="tab-histogram">
+                        <div class="img-container">
+                            <img id="img-histogram" src="" alt="Histograma Erorilor pe Heldout">
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+        
+        <!-- Chatbot Widget -->
+        <div class="chatbot-widget" id="chatbot-widget">
+            <button class="chatbot-toggle" id="chatbot-toggle">
+                <i class="fa-solid fa-comments"></i>
+                <span class="chatbot-tooltip">Asistent Curs</span>
+            </button>
+            
+            <div class="chat-window" id="chat-window">
+                <div class="chat-header">
+                    <div class="chat-header-title">
+                        <i class="fa-solid fa-robot neon-icon"></i>
+                        <div>
+                            <h3>Asistent Curs BNR</h3>
+                            <p>LLM cu Tool Registry</p>
+                        </div>
+                    </div>
+                    <button class="chat-close" id="chat-close"><i class="fa-solid fa-times"></i></button>
+                </div>
+                
+                <div class="chat-messages" id="chat-messages">
+                    <div class="message system">
+                        Salut! Sunt asistentul tău inteligent. Te pot ajuta cu:
+                        <ul>
+                            <li>Cursul curent MDL/RON</li>
+                            <li>Prognoze pe următoarele zile</li>
+                            <li>Performanțele și erorile modelelor</li>
+                            <li>Actualizarea datelor prin scraping</li>
+                        </ul>
+                        Cum te pot ajuta astăzi?
+                    </div>
+                </div>
+                
+                <div class="chat-input-area">
+                    <input type="text" id="chat-input" placeholder="Pune o întrebare..." autocomplete="off">
+                    <button id="chat-send"><i class="fa-solid fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="toast-container" id="toast-container"></div>
+    
+    <!-- Main JS -->
+    <script src="/app.js"></script>
+</body>
+</html>
